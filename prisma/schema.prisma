@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+}
+
+enum AttendanceStatus {
+  CONSUMED
+  DENIED
+}
+
+model User {
+  id             String   @id @default(uuid())
+  name           String
+  collegeEmail   String   @unique
+  passwordHash   String
+  role           Role     @default(STUDENT)
+
+  hostel         String
+  roomNumber     String
+
+  createdAt      DateTime @default(now())
+
+  optOuts        MealOptOut[]
+  attendances    Attendance[]
+  transactions   WalletTransaction[]
+  createdMeals   MealSchedule[] @relation("AdminMeals")
+}
+
+model MealSchedule {
+  id              Int      @id @default(autoincrement())
+
+  mealType        MealType
+  date            DateTime
+
+  menuDescription String
+  mealPrice       Decimal  @db.Decimal(6,2)
+
+  cutoffTime      DateTime
+  startTime       DateTime
+  endTime         DateTime
+
+  refundsProcessed Boolean @default(false)
+
+  createdBy       String?
+  createdAt       DateTime @default(now())
+
+  admin           User?    @relation("AdminMeals", fields: [createdBy], references: [id], onDelete: SetNull)
+
+  optOuts         MealOptOut[]
+  attendances     Attendance[]
+
+  @@unique([mealType, date])
+}
+
+model MealOptOut {
+  userId          String
+  mealScheduleId  Int
+
+  createdAt       DateTime @default(now())
+
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mealSchedule    MealSchedule @relation(fields: [mealScheduleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, mealScheduleId])
+}
+
+model Attendance {
+  userId          String
+  mealScheduleId  Int
+
+  status          AttendanceStatus
+  reason          String?
+
+  scanTime        DateTime @default(now())
+
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mealSchedule    MealSchedule @relation(fields: [mealScheduleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, mealScheduleId])
+}
+
+model WalletTransaction {
+  id          Int      @id @default(autoincrement())
+
+  userId      String
+  amount      Decimal  @db.Decimal(8,2)
+
+  reason      String
+
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
