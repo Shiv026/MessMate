@@ -42,6 +42,11 @@ const processQRScan = async (req, res) => {
       return res.status(409).json({ status: 'DENIED', reason: 'Student already served.' });
     }
 
+    const student = await prisma.user.findUnique({
+      where: { id: studentId },
+      select: { name: true }
+    });
+
     // 6. Record the successful scan
     await prisma.attendance.create({
       data: {
@@ -51,10 +56,13 @@ const processQRScan = async (req, res) => {
       }
     });
 
-    return res.status(200).json({ status: 'ALLOWED', message: 'Student verified. Serve meal.' });
+    return res.status(200).json({
+      status: 'ALLOWED',
+      message: 'Student verified. Serve meal.',
+      studentName: student.name
+    });
 
   } catch (error) {
-    console.error('Scan error:', error);
     return res.status(500).json({ status: 'ERROR', reason: 'Internal server error.' });
   }
 };

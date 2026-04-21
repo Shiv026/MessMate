@@ -27,7 +27,7 @@ export const getTodaysMeals = async (req, res) => {
       ...meal,
       hasOptedOut: meal.optOuts.length > 0
     }));
-
+    console.log(formattedMeals);
     return res.status(200).json({ meals: formattedMeals });
   } catch (error) {
     console.error('Fetch meals error:', error);
@@ -90,3 +90,29 @@ export const toggleMealStatus = async (req, res) => {
     return res.status(500).json({ error: 'Internal server error.' });
   }
 };
+
+// User view their own personal wallet and refund history
+
+export const getMyWalletHistory = async (req, res) => {
+  try {
+    const userId = req.user.userId;
+
+    // Fetch all transaction for the provided logged-in userId
+    const transactions = await prisma.walletTransaction.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' }
+    });
+
+    // Calculate Total money refunded over all time
+    const totalRefunded = transactions.reduce((sum, tx) => sum + parseFloat(tx.amount), 0);
+
+    return res.status(200).json({
+      totalRefunded,
+      transactions
+    });
+
+  } catch (error) {
+    console.log('Wallet History Error: ', error);
+    return res.status(500).json({ error: 'Internal Server Error' });
+  }
+}
